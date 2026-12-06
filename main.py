@@ -107,7 +107,10 @@ def game_score(g):
                  G_CAP)
     last3 = mean(act[-3:])
     last7 = mean(act[-7:])
-    proj = last3 * sum(math.exp(g_star * t) for t in range(1, PROJ_DAYS + 1))
+    proj_sum = 0.0
+    for t in range(1, PROJ_DAYS + 1):
+        proj_sum += math.exp(g_star * t)
+    proj = last3 * proj_sum
     # quality: ONE latent factor from shrunk favourite rate + session
     fav_star = (g["favorites"] + FAV_SHRINK_K * FAV_PRIOR) / (g["visits"] + FAV_SHRINK_K)
     zf = clip((fav_star - FAV_PRIOR) / ZF_SCALE, -Z_CLIP, Z_CLIP)
@@ -124,8 +127,7 @@ def game_score(g):
     if maxshare >= MAXSHARE_MIN:
         pen += PEN_MAXSHARE
     if dsr >= SPIKE_DSR_MIN:
-        rest = list(daily)
-        rest.remove(max(rest))
+        rest = sorted(daily)[:-1]
         med = median(rest) if rest else 0.0
         if med > 0:
             spike = max(daily) / med
